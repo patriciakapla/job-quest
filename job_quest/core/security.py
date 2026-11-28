@@ -1,16 +1,16 @@
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from job_quest.core.database import get_session
-from job_quest.models.user import User
+from job_quest.core.database import DB_Session
 from job_quest.repositories.user_repository import UserRepository
+from job_quest.schemas.user_schemas import UserRecord
 
 
 async def get_current_user(
-    request: Request, session: AsyncSession = Depends(get_session)
-) -> User:
+    request: Request, session: DB_Session
+) -> UserRecord:
     auth_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail='Authentication required.',
@@ -35,3 +35,6 @@ async def get_current_user(
         raise auth_error
 
     return user
+
+
+CurrentUser = Annotated[UserRecord, Depends(get_current_user)]

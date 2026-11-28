@@ -1,17 +1,11 @@
-from typing import Annotated
+from fastapi import APIRouter, Request, status
 
-from fastapi import APIRouter, Depends, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from job_quest.core.database import get_session
-from job_quest.core.security import get_current_user
-from job_quest.models.user import User
+from job_quest.core.database import DB_Session
+from job_quest.core.security import CurrentUser
 from job_quest.schemas.user_schemas import UserPublic, UserUpdate
 from job_quest.services.user_service import UserService
 
-router = APIRouter(prefix='/users', tags=['users'])
-DB_Session = Annotated[AsyncSession, Depends(get_session)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
+router = APIRouter(prefix='/user', tags=['user'])
 
 
 @router.patch('/me', status_code=status.HTTP_200_OK, response_model=UserPublic)
@@ -20,7 +14,7 @@ async def update_user(
 ):
     service = UserService(session)
 
-    return await service.update(current_user, data)
+    return await service.update(current_user.id, data)
 
 
 @router.delete('/me', status_code=status.HTTP_204_NO_CONTENT)
@@ -29,6 +23,6 @@ async def delete_user(
 ):
     service = UserService(session)
 
-    await service.delete(current_user)
+    await service.delete(current_user.id)
 
     request.session.clear()

@@ -7,13 +7,14 @@ from job_quest.exceptions import (
     ApplicationNotFoundError,
     InvalidSalaryRangeError,
     ResumeNotFoundError,
+    UserNotFoundError,
 )
-from job_quest.routers.applications_routers import (
-    router as applications_router,
+from job_quest.routers.application_routers import (
+    router as application_router,
 )
 from job_quest.routers.auth_routers import router as google_auth_router
-from job_quest.routers.resumes_routers import router as resumes_router
-from job_quest.routers.users_routers import router as users_router
+from job_quest.routers.resume_routers import router as resume_router
+from job_quest.routers.user_routers import router as user_router
 
 app = FastAPI()
 
@@ -33,9 +34,9 @@ app.add_middleware(
 )
 
 app.include_router(google_auth_router)
-app.include_router(users_router)
-app.include_router(applications_router)
-app.include_router(resumes_router)
+app.include_router(user_router)
+app.include_router(application_router)
+app.include_router(resume_router)
 
 
 @app.exception_handler(InvalidSalaryRangeError)
@@ -59,5 +60,12 @@ async def application_not_found_handler(
 @app.exception_handler(ResumeNotFoundError)
 async def resume_not_found_handler(
     request: Request, exc: ResumeNotFoundError
+) -> JSONResponse:
+    return JSONResponse(status_code=404, content={'detail': str(exc)})
+
+
+@app.exception_handler(UserNotFoundError)
+async def user_not_found_handler(
+    request: Request, exc: UserNotFoundError
 ) -> JSONResponse:
     return JSONResponse(status_code=404, content={'detail': str(exc)})

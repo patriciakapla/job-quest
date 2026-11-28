@@ -10,3 +10,9 @@ class Status(Enum):
     OFFER = 'offer'
     REJECTED = 'rejected'
     WITHDRAWN = 'withdrawn'
+    OTHER = 'other'
+
+
+class SalaryPeriod(Enum):
+    MONTHLY = 'monthly'
+    ANNUAL = 'annual'

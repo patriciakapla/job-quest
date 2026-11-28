@@ -1,21 +1,14 @@
-from typing import Annotated
-
 from authlib.integrations.base_client import OAuthError
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from job_quest.core.database import get_session
+from job_quest.core.database import DB_Session
 from job_quest.core.oauth import oauth
-from job_quest.core.security import get_current_user
-from job_quest.models.user import User
-from job_quest.schemas.user_schemas import UserPublic
+from job_quest.core.security import CurrentUser
+from job_quest.schemas.user_schemas import UserPublic, UserRecord
 from job_quest.services.auth_service import AuthService
 
 router = APIRouter(prefix='/auth', tags=['auth'])
-
-DB_Session = Annotated[AsyncSession, Depends(get_session)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 @router.get('/google')
@@ -79,7 +72,7 @@ async def google_callback(request: Request, session: DB_Session):
 
 
 @router.get('/me', response_model=UserPublic)
-async def get_me(current_user: CurrentUser) -> User:
+async def get_me(current_user: CurrentUser) -> UserRecord:
     return current_user
 
 

@@ -16,7 +16,7 @@ from job_quest.models.base import table_registry
 
 @mapped_as_dataclass(table_registry)
 class Resume:
-    __tablename__ = 'resumes'
+    __tablename__ = 'resume'
     __table_args__ = (
         CheckConstraint(
             'size_bytes > 0 AND size_bytes <= (2 * 1024 * 1024)',
@@ -29,7 +29,7 @@ class Resume:
         init=False, primary_key=True, server_default=text('gen_random_uuid()')
     )
     user_id: Mapped[UUID] = mapped_column(
-        ForeignKey('users.id', ondelete='CASCADE'), index=True, nullable=False
+        ForeignKey('user.id', ondelete='CASCADE'), index=True, nullable=False
     )
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     object_key: Mapped[str] = mapped_column(nullable=False, unique=True)
