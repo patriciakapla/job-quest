@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, String, func, text
+from sqlalchemy import ARRAY, DateTime, String, Text, func, text
 from sqlalchemy.dialects.postgresql import CITEXT, DOMAIN
 from sqlalchemy.orm import Mapped, mapped_as_dataclass, mapped_column
 
@@ -28,6 +28,9 @@ class User:
         domain_email, unique=True, nullable=False
     )
     birth_date: Mapped[date | None] = mapped_column(default=None)
+    custom_status: Mapped[list[str] | None] = mapped_column(
+        ARRAY(Text), nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), init=False, server_default=func.now()
     )
@@ -39,5 +42,5 @@ class User:
         # NOTE: make the update on db side? (server_onupdate=FetchedValue()
         # and create function on migrations (op.execute(CREATE SQL FUNCTION)))
     )
-    # TODO: RELATIONSHIP job_applications: Mapped[list[Application]]
-    # TODO: RELATIONSHIP resumes: Mapped[list[Resume]]
+    # TODO: RELATIONSHIP job_application: Mapped[list[Application]]
+    # TODO: RELATIONSHIP resume: Mapped[list[Resume]]

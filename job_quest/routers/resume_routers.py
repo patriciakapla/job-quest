@@ -1,25 +1,20 @@
-from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, status
 
-from job_quest.core.database import get_session
-from job_quest.core.security import get_current_user
-from job_quest.models.user import User
+from job_quest.core.database import DB_Session
+from job_quest.core.security import CurrentUser
 from job_quest.schemas.resume_schemas import ResumeCreate, ResumePublic
 from job_quest.services.resume_service import ResumeService
 
 router = APIRouter(prefix='/resumes', tags=['resumes'])
-current_user = Annotated[User, Depends(get_current_user)]
-DB_Session = Annotated[AsyncSession, Depends(get_session)]
 
 
 @router.post(
     '/', response_model=ResumePublic, status_code=status.HTTP_201_CREATED
 )
 async def create_resume(
-    session: DB_Session, current_user: current_user, data: ResumeCreate
+    session: DB_Session, current_user: CurrentUser, data: ResumeCreate
 ):
 
     # TODO: IMPLEMENT FILE UPLOAD TO STORAGE (CLOUDFLARE R2)
@@ -38,7 +33,7 @@ async def create_resume(
     '/{resume_id}', response_model=ResumePublic, status_code=status.HTTP_200_OK
 )
 async def get_resume_by_id(
-    session: DB_Session, current_user: current_user, resume_id: UUID
+    session: DB_Session, current_user: CurrentUser, resume_id: UUID
 ):
     service = ResumeService(session)
 
@@ -48,7 +43,7 @@ async def get_resume_by_id(
 @router.get(
     '/', response_model=list[ResumePublic], status_code=status.HTTP_200_OK
 )
-async def get_resume_list(session: DB_Session, current_user: current_user):
+async def get_resume_list(session: DB_Session, current_user: CurrentUser):
     service = ResumeService(session)
 
     return await service.get_resume_list(current_user.id)
@@ -56,7 +51,7 @@ async def get_resume_list(session: DB_Session, current_user: current_user):
 
 @router.delete('/{resume_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_resume(
-    session: DB_Session, current_user: current_user, resume_id: UUID
+    session: DB_Session, current_user: CurrentUser, resume_id: UUID
 ):
     service = ResumeService(session)
 

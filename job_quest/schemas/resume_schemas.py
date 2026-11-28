@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from job_quest.schemas.base import BlankToNullModel
+
 
 class ResumePublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -18,7 +20,7 @@ class ResumeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
 
 
-class ResumeUpdate(BaseModel):
+class ResumeUpdate(BlankToNullModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
 
     name: str | None = Field(default=None, min_length=1, max_length=150)
@@ -27,5 +29,5 @@ class ResumeUpdate(BaseModel):
     @classmethod
     def name_cant_be_null(cls, value: str | None) -> str:
         if value is None:
-            raise ValueError("Resume name can't be null")
+            raise ValueError("Resume name can't be empty")
         return value

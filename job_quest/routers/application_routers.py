@@ -1,12 +1,9 @@
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, status
 
-from job_quest.core.database import get_session
-from job_quest.core.security import get_current_user
-from job_quest.models.user import User
+from job_quest.core.database import DB_Session
+from job_quest.core.security import CurrentUser
 from job_quest.schemas.application_schemas import (
     ApplicationCreate,
     ApplicationPublic,
@@ -15,8 +12,6 @@ from job_quest.schemas.application_schemas import (
 from job_quest.services.application_service import ApplicationService
 
 router = APIRouter(prefix='/applications', tags=['applications'])
-DB_Session = Annotated[AsyncSession, Depends(get_session)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 @router.post(

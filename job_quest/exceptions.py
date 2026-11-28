@@ -19,5 +19,10 @@ class ResumeNotFoundError(Exception):
 
 
 class UserLimitExceeded(Exception):
-    def __init__(self, *args: object) -> None:
+    def __init__(self) -> None:
         super().__init__('User storage limit exceeded')
+
+
+class UserNotFoundError(Exception):
+    def __init__(self) -> None:
+        super().__init__('User not found')

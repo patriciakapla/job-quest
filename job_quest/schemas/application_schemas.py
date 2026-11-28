@@ -11,12 +11,11 @@ from pydantic import (
 )
 
 from job_quest.exceptions import InvalidSalaryRangeError
-from job_quest.models.status import Status
+from job_quest.schemas.base import BlankToNullModel
+from job_quest.schemas.enums import SalaryPeriod, Status
 
 
 class ApplicationPublic(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: UUID
     title: str
     resume_id: UUID | None
@@ -24,8 +23,9 @@ class ApplicationPublic(BaseModel):
     location: str | None
     description: str | None
     notes: str | None
-    technologies: str | None
+    technologies: list[str] | None
     currency_code: str | None
+    salary_period: SalaryPeriod | None
     offered_salary_min: Decimal | None
     offered_salary_max: Decimal | None
     expected_salary_min: Decimal | None
@@ -36,10 +36,13 @@ class ApplicationPublic(BaseModel):
     created_at: datetime
     updated_at: datetime
     status: Status
+    custom_status: str | None
 
 
-class ApplicationCreate(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+class ApplicationCreate(BlankToNullModel):
+    model_config = ConfigDict(
+        extra='forbid', str_strip_whitespace=True, use_enum_values=True
+    )
 
     title: str = Field(min_length=1, max_length=150)
     resume_id: UUID | None = None
@@ -47,8 +50,9 @@ class ApplicationCreate(BaseModel):
     location: str | None = Field(default=None, max_length=100)
     description: str | None = None
     notes: str | None = None
-    technologies: str | None = Field(default=None, max_length=300)
+    technologies: list[str] | None = Field(default=None, max_length=20)
     currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    salary_period: SalaryPeriod | None = None
     offered_salary_min: Decimal | None = Field(
         default=None, max_digits=12, decimal_places=2, ge=0
     )
@@ -64,7 +68,8 @@ class ApplicationCreate(BaseModel):
     job_posting_url: str | None = None
     source_platform: str | None = Field(default=None, max_length=100)
     applied_at: date | None = None
-    status: Status | None = None
+    status: Status = Status.SAVED
+    custom_status: str | None = Field(default=None, max_length=50)
 
     @model_validator(mode='after')
     def validate_salary_range(self):
@@ -90,25 +95,25 @@ class ApplicationCreate(BaseModel):
             raise ValueError("Application date can't be a future date")
         return value
 
-    @field_validator('title', 'status')
-    @classmethod
-    def required_fields_cant_be_null(cls, value: str) -> str:
-        if value is None:
-            raise ValueError("Required field can't be null")
-        return value
 
+class ApplicationUpdate(BlankToNullModel):
+    model_config = ConfigDict(
+        extra='forbid', str_strip_whitespace=True, use_enum_values=True
+    )
 
-class ApplicationUpdate(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-
-    title: str | None = Field(default=None, min_length=1, max_length=150)
+    title: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=150,
+    )
     resume_id: UUID | None = None
     company: str | None = Field(default=None, max_length=100)
     location: str | None = Field(default=None, max_length=100)
     description: str | None = None
     notes: str | None = None
-    technologies: str | None = Field(default=None, max_length=300)
+    technologies: list[str] | None = Field(default=None, max_length=20)
     currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    salary_period: SalaryPeriod | None = None
     offered_salary_min: Decimal | None = Field(
         default=None, max_digits=12, decimal_places=2, ge=0
     )
@@ -124,7 +129,8 @@ class ApplicationUpdate(BaseModel):
     job_posting_url: str | None = None
     source_platform: str | None = Field(default=None, max_length=100)
     applied_at: date | None = None
-    status: Status = Status.SAVED
+    status: Status | None = None
+    custom_status: str | None = Field(default=None, max_length=50)
 
     @model_validator(mode='after')
     def validate_salary_range(self):
@@ -133,17 +139,23 @@ class ApplicationUpdate(BaseModel):
             'offered': (self.offered_salary_min, self.offered_salary_max),
         }
 
-        for name, (minimum, maximum) in ranges.items():
+        for salary_type, (minimum, maximum) in ranges.items():
             if (
                 minimum is not None
                 and maximum is not None
                 and maximum < minimum
             ):
-                raise ValueError(
-                    f"{name.capitalize()} minimum salary can't be greater than"
-                    f' {name} maximum salary'
-                )
+                raise InvalidSalaryRangeError(salary_type)
         return self
+
+    @field_validator('title', 'status')
+    @classmethod
+    def required_fields_cant_be_null(cls, value):
+        # Only runs when the client sends the field, so omitting it is fine
+        # (partial update) but null or "" is rejected.
+        if value is None:
+            raise ValueError("Required field can't be empty")
+        return value
 
     @field_validator('applied_at')
     @classmethod

@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_as_dataclass, mapped_column
 
 from job_quest.models.base import table_registry
-from job_quest.models.status import Status
+from job_quest.schemas.enums import Status
 
 
 @mapped_as_dataclass(table_registry)
@@ -43,11 +43,11 @@ class Application:
         init=False, primary_key=True, server_default=text('gen_random_uuid()')
     )
     user_id: Mapped[UUID] = mapped_column(
-        ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True
+        ForeignKey('user.id', ondelete='CASCADE'), nullable=False, index=True
     )
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     resume_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey('resumes.id', ondelete='SET NULL'), default=None
+        ForeignKey('resume.id', ondelete='SET NULL'), default=None
     )
     company: Mapped[str | None] = mapped_column(String(100), default=None)
     location: Mapped[str | None] = mapped_column(String(100), default=None)
