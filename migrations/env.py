@@ -2,11 +2,6 @@ import asyncio
 from logging.config import fileConfig
 
 from job_quest.core.settings import Settings
-from job_quest.models.base import table_registry
-from job_quest.models.answer import Answer
-from job_quest.models.application import Application
-from job_quest.models.user import User
-from job_quest.models.resume import Resume
 
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
@@ -24,8 +19,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 
-target_metadata = table_registry.metadata
-
+target_metadata = None
 
 
 def run_migrations_offline() -> None:
