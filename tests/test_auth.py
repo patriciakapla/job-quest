@@ -4,13 +4,12 @@ from unittest.mock import AsyncMock
 import pytest
 from authlib.integrations.base_client import OAuthError
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from job_quest.core.oauth import oauth
 from job_quest.core.security import get_current_user
 from job_quest.main import app
-from job_quest.models.user import User
+from job_quest.repositories.user_repository import UserRepository
 from tests.factories.user_factory import UserFactory
 
 
@@ -71,10 +70,10 @@ async def test_google_callback_creates_user(
     assert client.cookies.get('session') is not None
     authorize_access_token.assert_awaited_once()
 
-    session.expunge_all()
-
-    stored_user = await session.scalar(
-        select(User).where(User.google_id == profile.google_id)
+    await session.rollback()
+    await session.rollback()  # fails below if the service didn't commit
+    stored_user = await UserRepository(session).get_by_google_id(
+        profile.google_id
     )
 
     assert stored_user is not None
@@ -163,7 +162,7 @@ def test_get_me_returns_authenticated_user(client, user):
         'first_name': user.first_name,
         'last_name': user.last_name,
         'email': user.email,
-        'birth_date': user.birth_date.isoformat(),
+        'birth_date': None,  # Google sign-up doesn't provide one
         'created_at': user.created_at.isoformat().replace('+00:00', 'Z'),
         'updated_at': user.updated_at.isoformat().replace('+00:00', 'Z'),
     }
