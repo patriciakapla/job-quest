@@ -6,6 +6,8 @@ Create Date: ${create_date}
 
 """
 from typing import Sequence, Union
+from pathlib import Path
+from migrations.sql_runner import run_sql_file
 
 from alembic import op
 import sqlalchemy as sa
@@ -17,12 +19,11 @@ down_revision: Union[str, Sequence[str], None] = ${repr(down_revision)}
 branch_labels: Union[str, Sequence[str], None] = ${repr(branch_labels)}
 depends_on: Union[str, Sequence[str], None] = ${repr(depends_on)}
 
+BASE_NAME = Path(__file__).stem
 
 def upgrade() -> None:
-    """Upgrade schema."""
-    ${upgrades if upgrades else "pass"}
+    run_sql_file(f"{BASE_NAME}_up.sql")
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
-    ${downgrades if downgrades else "pass"}
+    run_sql_file(f"{BASE_NAME}_down.sql")
