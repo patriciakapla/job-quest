@@ -662,8 +662,6 @@ dependencies = [
     { name = "alembic" },
     { name = "authlib" },
     { name = "boto3" },
-    { name = "factory-boy" },
-    { name = "faker" },
     { name = "fastapi", extra = ["standard"] },
     { name = "itsdangerous" },
     { name = "psycopg", extra = ["binary"] },
@@ -673,6 +671,8 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "factory-boy" },
+    { name = "faker" },
     { name = "poethepoet" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -687,8 +687,6 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.19.1" },
     { name = "authlib", specifier = ">=1.8.0" },
     { name = "boto3", specifier = ">=1.44.9" },
-    { name = "factory-boy", specifier = ">=3.3.3" },
-    { name = "faker", specifier = ">=40.36.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.141.1" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.4" },
@@ -698,6 +696,8 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "factory-boy", specifier = ">=3.3.3" },
+    { name = "faker", specifier = ">=40.36.0" },
     { name = "poethepoet", specifier = ">=0.48.0" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", specifier = ">=1.4.0" },

@@ -1,12 +1,24 @@
+from dataclasses import dataclass
+from datetime import date
+
 from factory.base import Factory
 from factory.faker import Faker
 
-from job_quest.models.user import User
+
+@dataclass
+class FakeUser:
+    """Fake input data for a user; not a database row."""
+
+    google_id: str
+    email: str
+    first_name: str
+    last_name: str
+    birth_date: date | None = None
 
 
 class UserFactory(Factory):
     class Meta:
-        model = User
+        model = FakeUser
 
     first_name = Faker('first_name')
     last_name = Faker('last_name')

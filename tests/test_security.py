@@ -6,12 +6,12 @@ from fastapi import HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from job_quest.core.security import get_current_user
-from job_quest.models.user import User
+from job_quest.schemas.user_schemas import UserRecord
 
 
 @pytest.mark.asyncio
 async def test_get_current_user_returns_authenticated_user(
-    session: AsyncSession, user: User
+    session: AsyncSession, user: UserRecord
 ):
     request = Request({'type': 'http', 'session': {'user_id': str(user.id)}})
 

@@ -5,7 +5,7 @@ from factory.declarations import LazyAttribute, LazyFunction
 from factory.faker import Faker
 
 from job_quest.models.application import Application
-from job_quest.models.status import Status
+from job_quest.schemas.enums import Status
 
 get_faker = Faker._get_faker()
 
