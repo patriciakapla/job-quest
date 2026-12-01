@@ -13,7 +13,9 @@ from testcontainers.postgres import PostgresContainer
 from job_quest.core.database import get_session
 from job_quest.core.security import get_current_user
 from job_quest.main import app
+from job_quest.repositories.resume_repository import ResumeRepository
 from job_quest.repositories.user_repository import UserRepository
+from job_quest.schemas.resume_schemas import ResumeRecord
 from job_quest.schemas.user_schemas import UserRecord
 from tests.factories.application_factory import ApplicationFactory
 from tests.factories.resume_factory import ResumeFactory
@@ -98,10 +100,11 @@ async def user(session: AsyncSession) -> UserRecord:
 
 
 @pytest_asyncio.fixture
-async def resume(session: AsyncSession, user):
-
-    resume = ResumeFactory(user_id=user.id)
-    session.add(resume)
+async def resume(session: AsyncSession, user) -> ResumeRecord:
+    fake = ResumeFactory()
+    resume = await ResumeRepository(session).add(
+        {'name': fake.name}, user.id, fake.object_key, fake.size_bytes
+    )
     await session.commit()
 
     return resume

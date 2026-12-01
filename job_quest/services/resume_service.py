@@ -1,13 +1,18 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from job_quest.exceptions import ResumeNotFoundError, UserLimitExceeded
-from job_quest.models.resume import Resume
+from job_quest.exceptions import (
+    InvalidFileSizeError,
+    ResumeNotFoundError,
+    UserLimitExceeded,
+)
 from job_quest.repositories.resume_repository import ResumeRepository
-from job_quest.schemas.resume_schemas import ResumeCreate
+from job_quest.schemas.resume_schemas import ResumeCreate, ResumeRecord
 
 USER_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024
+FILE_LIMIT_BYTES = 2 * 1024 * 1024
 
 
 class ResumeService:
@@ -16,26 +21,22 @@ class ResumeService:
         self.resume = ResumeRepository(session)
 
     async def create(
-        self,
-        data: ResumeCreate,
-        user_id: UUID,
-        object_key: str,
-        size_bytes: int,
-    ) -> Resume:
+        self, data: ResumeCreate, user_id: UUID, file: UploadFile
+    ) -> ResumeRecord:
 
-        resume_data = data.model_dump(exclude_unset=True)
+        object_key = f'resumes/{user_id}/{uuid4()}'
 
-        resume = Resume(
-            **resume_data,
-            user_id=user_id,
-            object_key=object_key,
-            size_bytes=size_bytes,
-        )
+        if not file.size or file.size > FILE_LIMIT_BYTES:
+            raise InvalidFileSizeError()
 
-        storage_usage = await self.check_storage_usage(user_id)
-        updated_usage = storage_usage + resume.size_bytes
-        if updated_usage > USER_STORAGE_LIMIT_BYTES:
+        storage_usage = await self.resume.check_storage_usage(user_id)
+
+        if storage_usage + file.size > USER_STORAGE_LIMIT_BYTES:
             raise UserLimitExceeded()
+
+        resume = await self.resume.add(
+            data.model_dump(), user_id, object_key, file.size
+        )
 
         """
         TODO:
@@ -47,14 +48,16 @@ class ResumeService:
 
         adicionar tabela de storage total
         se upload chegar no limite, impedir upload
-        """
 
-        self.resume.add(resume)
+        upload to cloudflare R2 - boto3 already added to uv
+
+        if upload succeeds, commit the insert
+        """
         await self.session.commit()
-        await self.session.refresh(resume)
+
         return resume
 
-    async def get_by_id(self, user_id: UUID, resume_id: UUID) -> Resume:
+    async def get_by_id(self, user_id: UUID, resume_id: UUID) -> ResumeRecord:
 
         resume = await self.resume.get_by_id(user_id, resume_id)
 
@@ -63,23 +66,17 @@ class ResumeService:
 
         return resume
 
-    async def get_resume_list(self, user_id: UUID) -> list[Resume]:
+    async def get_resume_list(self, user_id: UUID) -> list[ResumeRecord]:
 
         resume_list = await self.resume.get_user_resumes(user_id)
 
         return resume_list
 
-    async def delete_resume(
-        self, user_id: UUID, resume_id: UUID
-    ) -> int | None:
+    async def delete_resume(self, user_id: UUID, resume_id: UUID) -> None:
         resume = await self.resume.get_by_id(user_id, resume_id)
 
         if resume is None:
             raise ResumeNotFoundError()
 
-        await self.resume.delete(resume)
+        await self.resume.delete(user_id, resume_id)
         await self.session.commit()
-
-    async def check_storage_usage(self, user_id: UUID):
-        resume_list = await self.get_resume_list(user_id)
-        return sum(resume.size_bytes for resume in resume_list)

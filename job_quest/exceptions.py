@@ -13,11 +13,6 @@ class ApplicationNotFoundError(Exception):
         super().__init__('Job application not found')
 
 
-class ResumeNotFoundError(Exception):
-    def __init__(self) -> None:
-        super().__init__('Resume not found')
-
-
 class UserLimitExceeded(Exception):
     def __init__(self) -> None:
         super().__init__('User storage limit exceeded')
@@ -26,3 +21,13 @@ class UserLimitExceeded(Exception):
 class UserNotFoundError(Exception):
     def __init__(self) -> None:
         super().__init__('User not found')
+
+
+class ResumeNotFoundError(Exception):
+    def __init__(self) -> None:
+        super().__init__('Resume not found')
+
+
+class InvalidFileSizeError(Exception):
+    def __init__(self) -> None:
+        super().__init__('File must be between 1 byte and 2 MB')

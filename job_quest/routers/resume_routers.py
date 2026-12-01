@@ -1,6 +1,7 @@
-from uuid import UUID, uuid4
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Form, UploadFile, status
 
 from job_quest.core.database import DB_Session
 from job_quest.core.security import CurrentUser
@@ -14,19 +15,15 @@ router = APIRouter(prefix='/resumes', tags=['resumes'])
     '/', response_model=ResumePublic, status_code=status.HTTP_201_CREATED
 )
 async def create_resume(
-    session: DB_Session, current_user: CurrentUser, data: ResumeCreate
+    session: DB_Session,
+    current_user: CurrentUser,
+    file: UploadFile,
+    name: Annotated[str | None, Form()] = None,
 ):
-
-    # TODO: IMPLEMENT FILE UPLOAD TO STORAGE (CLOUDFLARE R2)
-    # already added boto3 to uv
-    random_object_key = str(uuid4())
-    size_bytes = 200
 
     service = ResumeService(session)
 
-    return await service.create(
-        data, current_user.id, random_object_key, size_bytes
-    )
+    return await service.create(ResumeCreate(name=name), current_user.id, file)
 
 
 @router.get(

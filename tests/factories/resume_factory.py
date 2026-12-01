@@ -1,13 +1,22 @@
+from dataclasses import dataclass
+
 from factory.base import Factory
 from factory.faker import Faker
 
-from job_quest.models.resume import Resume
+
+@dataclass
+class FakeResume:
+    """Fake input data for a resume; not a database row."""
+
+    name: str | None
+    object_key: str
+    size_bytes: int
 
 
 class ResumeFactory(Factory):
     class Meta:
-        model = Resume
+        model = FakeResume
 
-    name = Faker('uri_path', deep=4)
-    object_key = Faker('uri_path', deep=4)
+    name = Faker('file_name', extension='pdf')
+    object_key = Faker('uuid4')
     size_bytes = Faker('pyint', min_value=1, max_value=2 * 1024 * 1024)

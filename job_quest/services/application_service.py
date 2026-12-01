@@ -20,8 +20,8 @@ from job_quest.schemas.application_schemas import (
 class ApplicationService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        self.applications = ApplicationRepository(session)
-        self.resumes = ResumeRepository(session)
+        self.application = ApplicationRepository(session)
+        self.resume = ResumeRepository(session)
 
     async def create(self, data: ApplicationCreate, user_id: UUID):
         application_data = data.model_dump(exclude_unset=True)
@@ -41,7 +41,7 @@ class ApplicationService:
         self._validate_salary_range('offered', offered_min, offered_max)
 
         application = Application(**application_data, user_id=user_id)
-        self.applications.add(application)
+        self.application.add(application)
 
         await self.session.commit()
         await self.session.refresh(application)
@@ -55,7 +55,7 @@ class ApplicationService:
         application_id: UUID,
     ) -> Application:
 
-        application = await self.applications.get_by_id(
+        application = await self.application.get_by_id(
             user_id=user_id,
             application_id=application_id,
         )
@@ -96,9 +96,7 @@ class ApplicationService:
         return application
 
     async def get_application_by_id(self, user_id: UUID, application_id: UUID):
-        application = await self.applications.get_by_id(
-            user_id, application_id
-        )
+        application = await self.application.get_by_id(user_id, application_id)
 
         if application is None:
             raise ApplicationNotFoundError()
@@ -107,20 +105,18 @@ class ApplicationService:
 
     async def get_application_list(self, user_id: UUID):
 
-        application_list = await self.applications.get_user_applications(
+        application_list = await self.application.get_user_applications(
             user_id
         )
         return application_list
 
     async def delete_application(self, user_id: UUID, application_id: UUID):
-        application = await self.applications.get_by_id(
-            user_id, application_id
-        )
+        application = await self.application.get_by_id(user_id, application_id)
 
         if application is None:
             raise ApplicationNotFoundError()
 
-        await self.applications.delete(application)
+        await self.application.delete(application)
         await self.session.commit()
 
     @staticmethod
@@ -137,7 +133,7 @@ class ApplicationService:
         if resume_id is None:
             return
 
-        resume = await self.resumes.get_by_id(
+        resume = await self.resume.get_by_id(
             user_id=user_id,
             resume_id=resume_id,
         )

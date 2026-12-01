@@ -1,9 +1,7 @@
 from uuid import UUID
 
-from sqlalchemy import desc, select
+from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from job_quest.models.application import Application
 
 
 class ApplicationRepository:
@@ -12,32 +10,96 @@ class ApplicationRepository:
 
     async def get_by_id(
         self, user_id: UUID, application_id: UUID
-    ) -> Application | None:
-        query = (
-            select(Application)
-            .where(Application.id == application_id)
-            .where(Application.user_id == user_id)
+    ) -> RowMapping | None:
+        query = text("""
+            SELECT *
+            FROM application a
+            WHERE a.id = :application_id
+                AND a.user_id = :user_id;
+        """)
+        result = await self.session.execute(
+            query, {'application_id': application_id, 'user_id': user_id}
         )
-        application = await self.session.scalar(query)
+        return result.mappings().one_or_none()
 
-        return application
+    async def get_user_applications(self, user_id: UUID) -> list[RowMapping]:
 
-    async def get_user_applications(self, user_id: UUID) -> list[Application]:
+        query = text("""
+            SELECT *
+            FROM application a
+            WHERE a.user_id = :user_id
+            ORDER BY a.created_at DESC, updated_at DESC;
+        """)
 
-        query = (
-            select(Application)
-            .where(Application.user_id == user_id)
-            .order_by(desc(Application.created_at))
-        )
+        result = await self.session.execute(query, {'user_id': user_id})
 
-        result = await self.session.scalars(query)
-
-        application_list = list(result.all())
+        application_list = list(result.mappings().all())
 
         return application_list
 
-    def add(self, application: Application) -> None:
-        self.session.add(application)
+    async def add(self, user_id: UUID, data: dict) -> RowMapping:
 
-    async def delete(self, application: Application) -> None:
-        await self.session.delete(application)
+        query = text(
+            """
+            INSERT INTO application (
+            user_id,
+            title,
+            resume_id,
+            company,
+            "location",
+            "description",
+            notes,
+            technologies,
+            currency_code,
+            salary_period,
+            offered_salary_min,
+            offered_salary_max,
+            expected_salary_min,
+            expected_salary_max,
+            job_posting_url,
+            source_platform,
+            "status",
+            custom_status
+            )
+            VALUES (
+            :user_id,
+            :title,
+            :resume_id,
+            :company,
+            :"location",
+            :"description",
+            :notes,
+            :technologies,
+            :currency_code,
+            :salary_period,
+            :offered_salary_min,
+            :offered_salary_max,
+            :expected_salary_min,
+            :expected_salary_max,
+            :job_posting_url,
+            :source_platform,
+            :"status",
+            :custom_status
+            )
+            RETURNING *;
+            """
+        )
+        params = {**data, 'user_id': user_id}
+
+        result = await self.session.execute(query, params)
+
+        return result.mappings().one()
+
+    async def delete(self, user_id: UUID, data: dict) -> None:
+
+        query = text(
+            """
+            DELETE FROM application
+            WHERE id = :application_id
+                AND user_id = :user_id;
+            """
+        )
+
+        params = {**data, 'user_id': user_id}
+
+        await self.session.execute(query, params)
