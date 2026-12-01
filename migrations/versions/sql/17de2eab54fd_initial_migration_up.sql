@@ -24,8 +24,8 @@ CREATE TABLE users (
 CREATE TABLE resume (
     id UUID DEFAULT gen_random_uuid() NOT NULL, 
     user_id UUID NOT NULL, 
-    name VARCHAR(150) NOT NULL, 
-    object_key VARCHAR NOT NULL, 
+    "name" VARCHAR(150), 
+    object_key VARCHAR(1024) NOT NULL, 
     size_bytes INTEGER NOT NULL, 
     uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
     

@@ -5,8 +5,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from job_quest.core.settings import Settings
 from job_quest.exceptions import (
     ApplicationNotFoundError,
+    InvalidFileSizeError,
     InvalidSalaryRangeError,
     ResumeNotFoundError,
+    UserLimitExceeded,
     UserNotFoundError,
 )
 from job_quest.routers.application_routers import (
@@ -57,6 +59,20 @@ async def application_not_found_handler(
     return JSONResponse(status_code=404, content={'detail': str(exc)})
 
 
+@app.exception_handler(UserNotFoundError)
+async def user_not_found_handler(
+    request: Request, exc: UserNotFoundError
+) -> JSONResponse:
+    return JSONResponse(status_code=404, content={'detail': str(exc)})
+
+
+@app.exception_handler(InvalidFileSizeError)
+async def invalid_file_size_error_handler(
+    request: Request, exc: InvalidFileSizeError
+) -> JSONResponse:
+    return JSONResponse(status_code=422, content={'detail': str(exc)})
+
+
 @app.exception_handler(ResumeNotFoundError)
 async def resume_not_found_handler(
     request: Request, exc: ResumeNotFoundError
@@ -64,8 +80,8 @@ async def resume_not_found_handler(
     return JSONResponse(status_code=404, content={'detail': str(exc)})
 
 
-@app.exception_handler(UserNotFoundError)
-async def user_not_found_handler(
-    request: Request, exc: UserNotFoundError
+@app.exception_handler(UserLimitExceeded)
+async def user_limit_exceeded_handler(
+    request: Request, exc: UserLimitExceeded
 ) -> JSONResponse:
-    return JSONResponse(status_code=404, content={'detail': str(exc)})
+    return JSONResponse(status_code=413, content={'detail': str(exc)})
