@@ -8,11 +8,11 @@ from job_quest.exceptions import (
     InvalidSalaryRangeError,
     ResumeNotFoundError,
 )
-from job_quest.models.application import Application
 from job_quest.repositories.application_repository import ApplicationRepository
 from job_quest.repositories.resume_repository import ResumeRepository
 from job_quest.schemas.application_schemas import (
     ApplicationCreate,
+    ApplicationRecord,
     ApplicationUpdate,
 )
 
@@ -24,27 +24,19 @@ class ApplicationService:
         self.resume = ResumeRepository(session)
 
     async def create(self, data: ApplicationCreate, user_id: UUID):
-        application_data = data.model_dump(exclude_unset=True)
 
-        resume_id = application_data.get('resume_id')
+        await self._validate_resume(user_id, data.resume_id)
 
-        await self._validate_resume(user_id, resume_id)
+        self._validate_salary_range(
+            'expected', data.expected_salary_min, data.expected_salary_max
+        )
+        self._validate_salary_range(
+            'offered', data.offered_salary_min, data.offered_salary_max
+        )
 
-        offered_min = application_data.get('offered_salary_min')
-        offered_max = application_data.get('offered_salary_max')
-
-        expected_min = application_data.get('expected_salary_min')
-
-        expected_max = application_data.get('expected_salary_max')
-
-        self._validate_salary_range('expected', expected_min, expected_max)
-        self._validate_salary_range('offered', offered_min, offered_max)
-
-        application = Application(**application_data, user_id=user_id)
-        self.application.add(application)
+        application = await self.application.add(user_id, data.model_dump())
 
         await self.session.commit()
-        await self.session.refresh(application)
 
         return application
 
@@ -53,49 +45,35 @@ class ApplicationService:
         data: ApplicationUpdate,
         user_id: UUID,
         application_id: UUID,
-    ) -> Application:
+    ) -> ApplicationRecord:
 
-        application = await self.application.get_by_id(
-            user_id=user_id,
-            application_id=application_id,
+        await self._validate_resume(user_id, data.resume_id)
+
+        current = await self.get_application_by_id(user_id, application_id)
+        changes = data.model_dump(exclude_unset=True)
+        merged = current.model_copy(update=changes)
+
+        self._validate_salary_range(
+            'expected', merged.expected_salary_min, merged.expected_salary_max
+        )
+        self._validate_salary_range(
+            'offered', merged.offered_salary_min, merged.offered_salary_max
+        )
+
+        application = await self.application.update(
+            user_id, application_id, changes
         )
 
         if application is None:
             raise ApplicationNotFoundError()
 
-        update = data.model_dump(exclude_unset=True)
-
-        resume_id = update.get('resume_id', application.resume_id)
-
-        await self._validate_resume(user_id, resume_id)
-
-        offered_min = update.get(
-            'offered_salary_min', application.offered_salary_min
-        )
-        offered_max = update.get(
-            'offered_salary_max', application.offered_salary_max
-        )
-
-        expected_min = update.get(
-            'expected_salary_min', application.expected_salary_min
-        )
-
-        expected_max = update.get(
-            'expected_salary_max', application.expected_salary_max
-        )
-
-        self._validate_salary_range('expected', expected_min, expected_max)
-        self._validate_salary_range('offered', offered_min, offered_max)
-
-        for field, value in update.items():
-            setattr(application, field, value)
-
         await self.session.commit()
-        await self.session.refresh(application)
 
         return application
 
-    async def get_application_by_id(self, user_id: UUID, application_id: UUID):
+    async def get_application_by_id(
+        self, user_id: UUID, application_id: UUID
+    ) -> ApplicationRecord:
         application = await self.application.get_by_id(user_id, application_id)
 
         if application is None:
@@ -116,7 +94,7 @@ class ApplicationService:
         if application is None:
             raise ApplicationNotFoundError()
 
-        await self.application.delete(application)
+        await self.application.delete(user_id, application_id)
         await self.session.commit()
 
     @staticmethod
