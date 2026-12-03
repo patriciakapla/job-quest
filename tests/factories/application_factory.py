@@ -1,46 +1,59 @@
-from random import choice
+from dataclasses import dataclass
+from datetime import date
+from uuid import UUID
 
 from factory.base import Factory
-from factory.declarations import LazyAttribute, LazyFunction
+from factory.declarations import LazyAttribute
 from factory.faker import Faker
 
-from job_quest.models.application import Application
-from job_quest.schemas.enums import Status
-
-get_faker = Faker._get_faker()
+from job_quest.schemas.enums import SalaryPeriod, Status
 
 
-def generate_technologies():
-    numbers = get_faker.pyint(min_value=1, max_value=10)
-    return ','.join(get_faker.words(nb=numbers, unique=True))
+@dataclass
+class FakeApplication:
+    """Fake input data for an application; not a database row."""
+
+    title: str
+    company: str | None
+    location: str | None
+    description: str | None
+    notes: str | None
+    technologies: list[str] | None
+    currency_code: str | None
+    salary_period: str | None
+    offered_salary_min: int | None
+    offered_salary_max: int | None
+    expected_salary_min: int | None
+    expected_salary_max: int | None
+    job_posting_url: str | None
+    source_platform: str | None
+    applied_at: date | None
+    status: str
+    custom_status: str | None = None
+    resume_id: UUID | None = None
 
 
 class ApplicationFactory(Factory):
     class Meta:
-        model = Application
+        model = FakeApplication
 
     title = Faker('sentence', nb_words=4)
     company = Faker('company')
     location = Faker('city')
     description = Faker('text')
     notes = Faker('text')
-    technologies = LazyFunction(generate_technologies)
+    technologies = Faker('words', nb=3)
     currency_code = Faker('currency_code')
+    salary_period = Faker(
+        'random_element', elements=[period.value for period in SalaryPeriod]
+    )
     offered_salary_min = Faker('pyint', min_value=1, max_value=1_000_000)
-    offered_salary_max = LazyAttribute(
-        lambda application: (
-            application.offered_salary_min
-            + get_faker.pyint(min_value=1, max_value=100_000)
-        )
-    )
+    offered_salary_max = LazyAttribute(lambda a: a.offered_salary_min + 1000)
     expected_salary_min = Faker('pyint', min_value=1, max_value=1_000_000)
-    expected_salary_max = LazyAttribute(
-        lambda application: (
-            application.expected_salary_min
-            + get_faker.pyint(min_value=1, max_value=100_000)
-        )
-    )
+    expected_salary_max = LazyAttribute(lambda a: a.expected_salary_min + 1000)
     job_posting_url = Faker('url')
-    source_platform = Faker('url')
-    applied_at = Faker('date_between', start_date='today', end_date='+10d')
-    status = choice(list(Status))
+    source_platform = Faker('company')
+    applied_at = Faker('date_between', start_date='-30d', end_date='today')
+    status = Faker(
+        'random_element', elements=[status.value for status in Status]
+    )

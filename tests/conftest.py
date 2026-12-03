@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,10 @@ from testcontainers.postgres import PostgresContainer
 from job_quest.core.database import get_session
 from job_quest.core.security import get_current_user
 from job_quest.main import app
+from job_quest.repositories.application_repository import ApplicationRepository
 from job_quest.repositories.resume_repository import ResumeRepository
 from job_quest.repositories.user_repository import UserRepository
+from job_quest.schemas.application_schemas import ApplicationRecord
 from job_quest.schemas.resume_schemas import ResumeRecord
 from job_quest.schemas.user_schemas import UserRecord
 from tests.factories.application_factory import ApplicationFactory
@@ -111,8 +114,13 @@ async def resume(session: AsyncSession, user) -> ResumeRecord:
 
 
 @pytest_asyncio.fixture
-async def application(session: AsyncSession, resume, user):
-    application = ApplicationFactory(resume_id=resume.id, user_id=user.id)
-    session.add(application)
+async def application(
+    session: AsyncSession, resume, user
+) -> ApplicationRecord:
+    fake = ApplicationFactory(resume_id=resume.id)
+    application = await ApplicationRepository(session).add(
+        user.id, asdict(fake)
+    )
     await session.commit()
+
     return application
